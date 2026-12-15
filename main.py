@@ -119,7 +119,7 @@ if __name__ == "__main__":
         check_modrinth_translations,
         # trigger=IntervalTrigger(seconds=config.interval),
         trigger=CronTrigger.from_crontab(config.modrinth_cron),
-        next_run_time=datetime.datetime.now(),
+        # next_run_time=datetime.datetime.now(),
         name="modrinth_translate_job",
     )
 
@@ -127,7 +127,7 @@ if __name__ == "__main__":
         check_curseforge_translations,
         # trigger=IntervalTrigger(seconds=config.interval),
         trigger=CronTrigger.from_crontab(config.curseforge_cron),
-        next_run_time=datetime.datetime.now(),
+        # next_run_time=datetime.datetime.now(),
         name="curseforge_translate_job",
     )
 
