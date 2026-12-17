@@ -39,6 +39,7 @@ services:
       INTERVAL: ${INTERVAL:-86400}
       CURSEFORGE_CRON: ${CURSEFORGE_CRON:-0 0 * * *}
       MODRINTH_CRON: ${MODRINTH_CRON:-0 0 * * *}
+      RUN_ON_STARTUP: ${RUN_ON_STARTUP:-false}
     deploy:
       resources:
         limits:

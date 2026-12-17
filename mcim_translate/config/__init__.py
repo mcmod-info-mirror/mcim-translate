@@ -47,6 +47,7 @@ class ConfigModel(BaseModel):
     interval: int = 3600 * 24
     curseforge_cron: str = "0 0 * * *"
     modrinth_cron: str = "0 0 * * *"
+    run_on_startup: bool = False
 
 class Config:
     @staticmethod

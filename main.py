@@ -100,25 +100,29 @@ if __name__ == "__main__":
     init_engine()
     scheduler = BackgroundScheduler()
 
+    job_kwargs = (
+        {"next_run_time": datetime.datetime.now()} if config.run_on_startup else {}
+    )
+
     modrinth_translate_job = scheduler.add_job(
         check_modrinth_translations,
         # trigger=IntervalTrigger(seconds=config.interval),
         trigger=CronTrigger.from_crontab(config.modrinth_cron),
-        # next_run_time=datetime.datetime.now(),
         name="modrinth_translate_job",
+        **job_kwargs,
     )
 
     curseforge_translate_job = scheduler.add_job(
         check_curseforge_translations,
         # trigger=IntervalTrigger(seconds=config.interval),
         trigger=CronTrigger.from_crontab(config.curseforge_cron),
-        # next_run_time=datetime.datetime.now(),
         name="curseforge_translate_job",
+        **job_kwargs,
     )
 
     # 启动调度器
     scheduler.start()
-    log.info("Scheduler started")
+    log.info(f"Scheduler started (run_on_startup={config.run_on_startup})")
 
     # 保持主线程运行
     try:
