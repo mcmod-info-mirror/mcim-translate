@@ -7,7 +7,6 @@ import time
 
 from mcim_translate.translate import (
     update_translation,
-    process_translation,
     process_multi_translations,
     Translation,
 )
@@ -21,7 +20,7 @@ from mcim_translate.database.mongodb.query import (
 )
 from mcim_translate.config import Config
 from mcim_translate.logger import log
-from mcim_translate.constants import Mode, Platform
+from mcim_translate.constants import Platform
 from mcim_translate.telegram import send_result
 
 
@@ -30,54 +29,40 @@ config = Config.load()
 translate_config = config.translate
 
 
-def check_translations(query_func: Callable[[int], List[Translation]], estimate_count_func: Callable[[], int]) -> tuple:
+def check_translations(query_func: Callable[..., List[Translation]], estimate_count_func: Callable[[], int]) -> tuple:
     success_count = 0
     failed_count = 0
     total_used_token = 0
 
     translated_ids = []
+    failed_ids = set()
 
     while True:
-        success_results = []
-        failed_results = []
         translate_jobs = query_func(
-            batch_size=config.translate.chunk_size
+            batch_size=config.translate.chunk_size,
+            exclude_ids=failed_ids,
         )
         if len(translate_jobs) > 0:
-            if config.translate.multiprocess:
-                success_results, failed_results, used_token = (
-                    process_multi_translations(translate_jobs)
-                )
-                total_used_token += used_token
-                success_count += len(success_results)
-                failed_count += len(failed_results)
-            else:
-                for translation in translate_jobs:
-                    result, tokens = process_translation(translation, Mode.UPGRADE)
-                    if result:
-                        success_results.append(result)
-                        total_used_token += tokens
-                    else:
-                        result, tokens = process_translation(
-                            translation, Mode.DOWNGRADE
-                        )
-                        if result:
-                            success_results.append(result)
-                            total_used_token += tokens
-                        else:
-                            failed_results.append(translation)
-
-                    total_used_token += tokens
+            success_results, failed_results, used_token = (
+                process_multi_translations(translate_jobs)
+            )
+            total_used_token += used_token
 
             for result in success_results:
                 update_translation(result)
                 translated_ids.append(result.id)
 
-            estimate_count = estimate_count_func()
-            log.info(f"Successfully translated {len(success_results)} items, {estimate_count} items remaining.")
+            for failed in failed_results:
+                failed_ids.add(failed.id)
 
             success_count += len(success_results)
             failed_count += len(failed_results)
+
+            estimate_count = estimate_count_func()
+            log.info(
+                f"Successfully translated {len(success_results)} items "
+                f"(failed {len(failed_results)}), {estimate_count} items remaining."
+            )
         else:
             break
 

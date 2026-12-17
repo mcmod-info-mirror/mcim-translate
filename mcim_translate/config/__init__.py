@@ -21,9 +21,11 @@ class Translate(BaseModel):
     backup_model: Optional[str] = None
     backup_api_key: Optional[str] = None
     backup_base_url: Optional[str] = None
-    temperature: float = 0.6
+    temperature: float = 0.3
     target_language: str = "中文"
-    chunk_size: int = 2
+    chunk_size: int = 100
+    batch_size: int = 20
+    max_workers: int = 4
     multiprocess: bool = False
     # enable_thinking: bool = False
     # thinking_budget: int = 256

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional, Iterable
 import time
 
 from mcim_translate.translate import Translation
@@ -12,21 +12,27 @@ config = Config.load()
 translate_config = config.translate
 
 
-def query_curseforge_database(batch_size: int) -> List[Translation]:
+def query_curseforge_database(
+    batch_size: int, exclude_ids: Optional[Iterable] = None
+) -> List[Translation]:
     start_time = time.time()
 
     results: List[Translation] = []
 
     translated_curseforge_collection = database.get_collection("curseforge_translated")
 
+    query: dict = {"need_to_update": True}
+    if exclude_ids:
+        query["_id"] = {"$nin": list(exclude_ids)}
+
     for translated_mod in translated_curseforge_collection.find(
-        {"need_to_update": True}, {"_id": 1, "original": 1}
+        query, {"_id": 1, "original": 1}
     ).limit(batch_size):
         results.append(
             Translation(
                 platform=Platform.CURSEFORGE,
                 id=translated_mod["_id"],
-                original_text=translated_mod["original"],
+                original_text=translated_mod.get("original") or "",
                 translated_text=None,
             )
         )
